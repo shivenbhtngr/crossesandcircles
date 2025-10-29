@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Online Circle Cross Game</title>
+  <style>
+    body {
+      background: #f8f5e2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      flex-direction: column;
+    }
+    h1 {
+      color: #2380E6;
+    }
+    #board {
+      display: grid;
+      grid-template: repeat(3, 100px) / repeat(3, 100px);
+      gap: 8px;
+      margin-bottom: 1em;
+    }
+    .cell {
+      width: 100px;
+      height: 100px;
+      background: #fffbea;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 60px;
+      cursor: pointer;
+      border: 2px solid #dfd8c1;
+    }
+    .circle { color: #3795fa; }
+    .cross { color: #ea61c4; }
+    #status { margin: 10px; font-size: 1.2em; }
+  </style>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+  <h1>Circle Cross (Tic-Tac-Toe)</h1>
+  <div id="board"></div>
+  <div id="status">Connecting...</div>
+<script>
+const boardElem = document.getElementById("board");
+const statusElem = document.getElementById("status");
+let socket = io();
+let playerSymbol = null;
+let myTurn = false;
+
+function drawBoard(board) {
+  boardElem.innerHTML = '';
+  board.forEach((cell, i) => {
+    const div = document.createElement("div");
+    div.className = "cell";
+    if (cell === "O") {
+      div.classList.add("circle");
+      div.textContent = "◯";
+    }
+    if (cell === "X") {
+      div.classList.add("cross");
+      div.textContent = "✖";
+    }
+    div.onclick = () => {
+      if (myTurn && !cell) socket.emit('move', i);
+    };
+    boardElem.appendChild(div);
+  });
+}
+
+// Listen for messages from the server
+socket.on('init', (symbol) => {
+  playerSymbol = symbol;
+  statusElem.textContent = `You are ${symbol === 'O' ? "Blue Circle (◯)" : "Pink Cross (✖)"}`;
+});
+
+socket.on('update', ({board, turn, winner}) => {
+  drawBoard(board);
+  if (winner) {
+    if (winner === "draw") statusElem.textContent = "It's a Draw!";
+    else statusElem.textContent = (winner === playerSymbol) ? "You Win!" : "You Lose!";
+    myTurn = false;
+  } else {
+    myTurn = (turn === playerSymbol);
+    statusElem.textContent = myTurn
+      ? `Your turn (${playerSymbol === 'O' ? "Blue Circle" : "Pink Cross"})` 
+      : `Opponent's turn`;
+  }
+});
+
+socket.on('wait', msg => {
+  statusElem.textContent = msg;
+});
+</script>
+</body>
+</html>
